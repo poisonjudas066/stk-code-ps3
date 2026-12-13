@@ -9,6 +9,11 @@ if(NOT DEFINED ENV{PS3DEV})
     message(FATAL_ERROR "PS3DEV is not set, export PS3DEV=<path to ps3dev>")
 endif()
 set(PS3DEV $ENV{PS3DEV})
+# ppu-gcc reads PSL1GHT itself when linking, so it must be set in the shell
+# that runs make, not only here
+if(NOT DEFINED ENV{PSL1GHT})
+    message(FATAL_ERROR "PSL1GHT is not set, export PSL1GHT=${PS3DEV}")
+endif()
 
 # The PS3 has no operating system CMake knows about, so "Generic" (bare metal)
 set(CMAKE_SYSTEM_NAME Generic)

@@ -16,6 +16,8 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 CMAKE_DEPENDENT_OPTION(USE_SWITCH "Build targeting switch" OFF "NOT NINTENDO_SWITCH" ON)
+# PS3 is set by cmake/Toolchain-ps3.cmake
+CMAKE_DEPENDENT_OPTION(USE_PS3 "Build targeting PS3 homebrew (PSL1GHT)" OFF "NOT PS3" ON)
 
 if(WIN32)
     option(USE_DIRECTX "Build DirectX 9 driver (requires DirectX SDK)" OFF)
@@ -27,9 +29,10 @@ option(USE_SYSTEM_ANGELSCRIPT "Use system angelscript instead of built-in angels
 option(USE_SYSTEM_ENET "Use system ENet instead of the built-in version, when available." ON)
 option(USE_SYSTEM_MCPP "Use system mcpp instead of the built-in version, when available." ON)
 CMAKE_DEPENDENT_OPTION(USE_IPV6 "Allow create or connect to game server with IPv6 address, system enet will not be used." ON
-  "NOT USE_SWITCH" OFF)
+  "NOT USE_SWITCH;NOT USE_PS3" OFF)
 option(USE_SYSTEM_WIIUSE "Use system WiiUse instead of the built-in version, when available." OFF)
-option(USE_SQLITE3 "Use sqlite to manage server stats and ban list." ON)
+CMAKE_DEPENDENT_OPTION(USE_SQLITE3 "Use sqlite to manage server stats and ban list." ON
+    "NOT USE_PS3" OFF)
 
 if(APPLE)
     CMAKE_DEPENDENT_OPTION(DLOPEN_MOLTENVK "Use dlopen to load MoltenVK for Apple." ON
@@ -37,15 +40,15 @@ if(APPLE)
 endif()
 
 CMAKE_DEPENDENT_OPTION(USE_CRYPTO_OPENSSL "Use OpenSSL instead of MbedTLS for cryptography in STK." ON
-    "NOT USE_SWITCH;NOT WIN32" OFF)
+    "NOT USE_SWITCH;NOT USE_PS3;NOT WIN32" OFF)
 CMAKE_DEPENDENT_OPTION(BUILD_RECORDER "Build opengl recorder" ON
-    "NOT SERVER_ONLY;NOT APPLE;NOT USE_SWITCH" OFF)
+    "NOT SERVER_ONLY;NOT APPLE;NOT USE_SWITCH;NOT USE_PS3" OFF)
 CMAKE_DEPENDENT_OPTION(USE_SYSTEM_SQUISH "Use system Squish library instead of the built-in version, when available." ON
     "NOT SERVER_ONLY" OFF)
 CMAKE_DEPENDENT_OPTION(USE_WIIUSE "Support for wiimote input devices" ON
-    "NOT SERVER_ONLY;NOT CYGWIN;NOT USE_SWITCH;NOT MSVC" OFF)
-CMAKE_DEPENDENT_OPTION(USE_DNS_C "Build bundled dns resolver" OFF "NOT CYGWIN;NOT USE_SWITCH" ON)
-CMAKE_DEPENDENT_OPTION(USE_MOJOAL "Use bundled MojoAL instead of system OpenAL" OFF "NOT APPLE" ON)
+    "NOT SERVER_ONLY;NOT CYGWIN;NOT USE_SWITCH;NOT USE_PS3;NOT MSVC" OFF)
+CMAKE_DEPENDENT_OPTION(USE_DNS_C "Build bundled dns resolver" OFF "NOT CYGWIN;NOT USE_SWITCH;NOT USE_PS3" ON)
+CMAKE_DEPENDENT_OPTION(USE_MOJOAL "Use bundled MojoAL instead of system OpenAL" OFF "NOT APPLE;NOT USE_PS3" ON)
 CMAKE_DEPENDENT_OPTION(HAVE_OPUS "Enable Opus audio codec support (requires libopusfile)" OFF
     "NOT SERVER_ONLY" OFF)
 
@@ -53,7 +56,7 @@ if (DLOPEN_MOLTENVK)
     ADD_DEFINITIONS(-DDLOPEN_MOLTENVK)
 endif()
 
-if((UNIX AND NOT APPLE) OR NINTENDO_SWITCH)
+if((UNIX AND NOT APPLE) OR NINTENDO_SWITCH OR USE_PS3)
     include(FindPkgConfig)
 endif()
 
@@ -192,6 +195,17 @@ if(USE_GLES2)
     add_definitions(-DNO_IRR_COMPILE_WITH_OPENGL_)
 endif()
 
+if(USE_PS3)
+    # Same role as __SWITCH__ on the Switch port, marks PS3-only code paths
+    add_definitions(-D__PS3__)
+    # POSIX pieces PSL1GHT is missing, see the headers in ps3/compat
+    add_library(ps3compat STATIC ps3/compat/ps3_compat_net.c
+                                 ps3/compat/ps3_compat_sys.c)
+    # The AngelScript PS3 native calls are for the Sony SDK with 32-bit
+    # pointers, PSL1GHT has 64-bit ones. STK supports generic calls already.
+    add_definitions(-DAS_MAX_PORTABILITY)
+endif()
+
 if(SERVER_ONLY)
     add_definitions(-DSERVER_ONLY)
     add_definitions(-DNO_IRR_COMPILE_WITH_X11_ -DNO_IRR_COMPILE_WITH_OPENGL_)
@@ -222,7 +236,7 @@ if(USE_DNS_C)
     add_subdirectory("${PROJECT_SOURCE_DIR}/lib/dnsc")
     include_directories(BEFORE "${PROJECT_SOURCE_DIR}/lib/dnsc")
 else()
-    if(WIN32 OR CMAKE_SYSTEM_NAME MATCHES "BSD" OR CMAKE_SYSTEM_NAME MATCHES "DragonFly" OR USE_SWITCH)
+    if(WIN32 OR CMAKE_SYSTEM_NAME MATCHES "BSD" OR CMAKE_SYSTEM_NAME MATCHES "DragonFly" OR USE_SWITCH OR USE_PS3)
         set(LIBRESOLV_LIBRARY)
     elseif (HAIKU)
         find_library(LIBRESOLV_LIBRARY NAMES network socket)
@@ -503,7 +517,7 @@ if(USE_LIBBFD)
 endif()
 
 # Set some compiler options
-if(UNIX OR MINGW)
+if(UNIX OR MINGW OR USE_PS3)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=gnu++0x")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wno-unused-function")
 endif()
@@ -753,6 +767,14 @@ if (USE_SWITCH)
     ${GLAPI_LIBRARY}
     ${NX_LIBRARY}
   )
+endif()
+
+if (USE_PS3)
+    # Order matters for static libraries, each one only sees symbols needed
+    # by the ones before it
+    target_link_libraries(supertuxkart ps3compat
+        mbedtls mbedx509 mbedcrypto
+        netctl net sysutil sysmodule pthread rt lv2 m)
 endif()
 
 if(NOT SERVER_ONLY)

@@ -25,6 +25,8 @@
 #ifndef HEADER_GE_ANIMATION_HPP
 #define HEADER_GE_ANIMATION_HPP
 
+#include "ge_endian.hpp"
+
 #include <IReadFile.h>
 #include <matrix4.h>
 #include <quaternion.h>
@@ -60,7 +62,7 @@ struct LocRotScale
     void read(irr::io::IReadFile* spm)
     {
         float tmp[10];
-        spm->read(&tmp, 40);
+        Endian::readLE(spm, tmp, 10);
         m_loc = core::vector3df(tmp[0], tmp[1], tmp[2]);
         m_rot = core::quaternion(tmp[3], tmp[4], tmp[5], tmp[6]);
         m_rot.normalize();
@@ -89,15 +91,19 @@ struct Armature
     void read(irr::io::IReadFile* spm)
     {
         LocRotScale lrs;
-        spm->read(&m_joint_used, 2);
+        // Counts are stored as 16-bit, read into a uint16_t, never straight
+        // into an unsigned (on big-endian the 2 bytes land in the high half)
+        uint16_t u16 = 0;
+        Endian::readLE(spm, &u16);
+        m_joint_used = u16;
         assert(m_joint_used > 0);
-        unsigned all_joints_size = 0;
-        spm->read(&all_joints_size, 2);
+        Endian::readLE(spm, &u16);
+        unsigned all_joints_size = u16;
         assert(all_joints_size > 0);
         m_joint_names.resize(all_joints_size);
         for (unsigned i = 0; i < all_joints_size; i++)
         {
-            unsigned str_len = 0;
+            uint8_t str_len = 0;
             spm->read(&str_len, 1);
             m_joint_names[i].resize(str_len);
             spm->read(&m_joint_names[i].front(), str_len);
@@ -116,7 +122,7 @@ struct Armature
         for (unsigned i = 0; i < all_joints_size; i++)
         {
             int16_t info = 0;
-            spm->read(&info, 2);
+            Endian::readLE(spm, &info);
             if (info == -1)
             {
                 non_parent_bone = true;
@@ -128,14 +134,14 @@ struct Armature
             printf("SPMeshLoader::Armature: Non-parent bone missing in armature");
             exit(-1);
         }
-        unsigned frame_size = 0;
-        spm->read(&frame_size, 2);
+        Endian::readLE(spm, &u16);
+        unsigned frame_size = u16;
         m_frame_pose_matrices.resize(frame_size);
         for (unsigned i = 0; i < frame_size; i++)
         {
             m_frame_pose_matrices[i].second.resize(all_joints_size);
-            unsigned frame_index = 0;
-            spm->read(&frame_index, 2);
+            Endian::readLE(spm, &u16);
+            unsigned frame_index = u16;
             m_frame_pose_matrices[i].first = frame_index;
             for (unsigned j = 0; j < m_frame_pose_matrices[i].second.size(); j++)
             {

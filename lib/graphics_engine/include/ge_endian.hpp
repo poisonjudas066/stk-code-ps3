@@ -34,7 +34,7 @@
 #include <algorithm>
 
 /** Helpers for reading little-endian binary assets (e.g. .spm) on any host.
- *  STK's binary formats are little-endian; big-endian hosts such as the PS3
+ *  STK's binary formats are little-endian, so big-endian hosts such as the PS3
  *  PPU must byte-swap every multi-byte field after reading it. */
 namespace Endian
 {

@@ -41,7 +41,6 @@ extern "C" {
   #undef s64
 }
 #endif
-#  include <sys/ioctl.h>
 #  include <net/if.h>
 #  include <string.h>
 #  include <errno.h>

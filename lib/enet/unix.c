@@ -6,7 +6,9 @@
 
 #include <sys/types.h>
 #include <sys/socket.h>
+#ifndef __PS3__
 #include <sys/ioctl.h>
+#endif
 #include <sys/time.h>
 #include <netinet/tcp.h>
 #include <netdb.h>
@@ -359,6 +361,9 @@ enet_socket_set_option (ENetSocket socket, ENetSocketOption option, int value)
         case ENET_SOCKOPT_NONBLOCK:
 #ifdef HAS_FCNTL
             result = fcntl (socket, F_SETFL, (value ? O_NONBLOCK : 0) | (fcntl (socket, F_GETFL) & ~O_NONBLOCK));
+#elif defined(__PS3__)
+            /* PSL1GHT sockets have no FIONBIO, non-blocking is a socket option */
+            result = setsockopt (socket, SOL_SOCKET, SO_NBIO, (char *) & value, sizeof (int));
 #else
             result = ioctl (socket, FIONBIO, & value);
 #endif

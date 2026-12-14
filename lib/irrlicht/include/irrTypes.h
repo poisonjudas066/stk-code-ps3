@@ -73,7 +73,8 @@ typedef signed int		s32;
 #if defined(_MSC_VER) || ((__BORLANDC__ >= 0x530) && !defined(__STRICT_ANSI__))
 typedef unsigned __int64			u64;
 #elif __GNUC__
-#if __WORDSIZE == 64
+// __WORDSIZE is glibc only, newlib (PS3) has just __LP64__
+#if __WORDSIZE == 64 || (!defined(__WORDSIZE) && defined(__LP64__))
 typedef unsigned long int 			u64;
 #else
 __extension__ typedef unsigned long long	u64;
@@ -87,7 +88,7 @@ typedef unsigned long long			u64;
 #if defined(_MSC_VER) || ((__BORLANDC__ >= 0x530) && !defined(__STRICT_ANSI__))
 typedef __int64					s64;
 #elif __GNUC__
-#if __WORDSIZE == 64
+#if __WORDSIZE == 64 || (!defined(__WORDSIZE) && defined(__LP64__))
 typedef long int 				s64;
 #else
 __extension__ typedef long long			s64;

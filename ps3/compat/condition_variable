@@ -1,0 +1,3 @@
+// PS3 wrapper for <condition_variable>, see stk_ps3_threads.hpp
+#include_next <condition_variable>
+#include "stk_ps3_threads.hpp"

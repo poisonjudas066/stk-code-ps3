@@ -1,0 +1,9 @@
+// PS3 wrapper for <thread>, see stk_ps3_threads.hpp
+// The libstdc++ <thread> declares a placeholder std::thread when there is no
+// thread support, so only include it when the real one exists
+#include <bits/c++config.h>
+#ifdef _GLIBCXX_HAS_GTHREADS
+#include_next <thread>
+#else
+#include "stk_ps3_threads.hpp"
+#endif

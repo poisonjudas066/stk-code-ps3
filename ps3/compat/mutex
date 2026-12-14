@@ -1,0 +1,3 @@
+// PS3 wrapper for <mutex>, see stk_ps3_threads.hpp
+#include_next <mutex>
+#include "stk_ps3_threads.hpp"

@@ -413,7 +413,8 @@ int ConnectToServer::interceptCallback(ENetHost* host, ENetEvent* event)
         host->receivedData[8] == '-' && host->receivedData[9] == 's' &&
         host->receivedData[10] == 't' && host->receivedData[11] == 'k')
     {
-#if defined(ENABLE_IPV6) || defined(__SWITCH__)
+// Only the bundled ENet has IPv6 capable addresses
+#ifdef enet_ip_not_equal
         if (enet_ip_not_equal(host->receivedAddress.host, m_server_address.host) ||
 #else
         if (host->receivedAddress.host != m_server_address.host ||

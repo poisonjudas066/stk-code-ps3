@@ -1008,7 +1008,8 @@ void STKHost::mainLoop(ProcessType pt)
             // Enet will reuse a disconnected peer so we check here to avoid
             // sending to wrong peer
             if (peer->state != ENET_PEER_STATE_CONNECTED ||
-#if defined(ENABLE_IPV6) || defined(__SWITCH__)
+// Only the bundled ENet has IPv6 capable addresses
+#ifdef enet_ip_not_equal
                 (enet_ip_not_equal(ea_peer_now.host, ea.host) &&
                 ea_peer_now.port != ea.port))
 #else

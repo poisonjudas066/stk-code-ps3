@@ -101,7 +101,8 @@ SocketAddress::SocketAddress(const ENetAddress& ea)
     }
 #else
     m_family = AF_INET;
-#ifdef __SWITCH__
+// Only the bundled ENet has IPv6 capable addresses
+#ifdef enet_ip_not_equal
     setIP(htonl(ea.host.p0));
 #else
     setIP(htonl(ea.host));
@@ -744,7 +745,8 @@ ENetAddress SocketAddress::toENetAddress() const
 {
     ENetAddress ea = {};
     uint32_t ip = getIP();
-#if defined(ENABLE_IPV6) || defined(__SWITCH__)
+// Only the bundled ENet has IPv6 capable addresses
+#ifdef enet_ip_not_equal
     if (isIPv6Socket())
     {
         struct sockaddr_in6* in6 = (struct sockaddr_in6*)m_sockaddr.data();
